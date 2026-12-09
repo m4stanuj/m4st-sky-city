@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#17483f">
+<title>Mast Anuj — The Sky Atelier</title>
+<meta name="description" content="Walk through Mast Anuj’s living portfolio with M4ST, from the sky gate to five working studios.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'%3E%3Crect width='80' height='80' rx='14' fill='%2317483f'/%3E%3Cpath d='M10 56L29 22L40 42L51 22L70 56H61L51 37L40 57L29 37L19 56Z' fill='%23f7e9bf'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./journal.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.js","three/addons/":"./vendor/"}}</script>
+</head>
+<body>
+<header><a class="brand" href="./" aria-label="Mast Anuj, home"><span class="monogram" aria-hidden="true">M</span><b>Mast Anuj</b></a><span class="profession">Architect &amp; Developer</span><nav aria-label="Portfolio"><button id="projects">Project index <span aria-hidden="true">↗</span></button><a class="github" href="https://github.com/m4stanuj" target="_blank" rel="noreferrer">GitHub ↗</a><button id="sound" aria-label="Mute sound" aria-pressed="false">Sound on <span aria-hidden="true">♫</span></button></nav></header>
+<main>
+<aside id="notes">
+<div class="title-group"><div class="eyebrow"><i></i> M4ST UNIVERSE</div><h1>The Sky<br><em>Atelier</em></h1><p id="introtext">I’m Mast Anuj. I build tools for AI agents, routing and film. Walk through my workshop with M4ST and try the machinery.</p></div>
+<div class="expedition"><div class="map-head"><h2>Route map</h2><span aria-hidden="true">N ↑</span></div><canvas id="map" width="520" height="282" aria-label="Diagram of the sky gate, plaza and project workshops"></canvas><div class="map-caption"><i></i><span id="location">Approaching the sky gate</span></div></div>
+<div class="notes-bottom"><img id="guide-face" src="./assets/guide-wave.webp" width="57" height="57" alt="M4ST, your guide"><span class="eyebrow" id="cueTitle">GUIDED WALK</span><p id="hint">Cross the waterfall bridge. Look for M4ST beneath the brass observatory.</p><button class="primary" id="action">Enter the atelier <span>→</span></button></div>
+</aside>
+<section id="stage" aria-label="Interactive castle" tabindex="0"><canvas id="view" aria-label="Three-dimensional world"></canvas>
+<div class="world-head"><div class="plate"><i></i><span id="district">Sky gate</span></div><button id="motion" title="Pause scene motion" aria-label="Pause scene motion" aria-pressed="false">Ⅱ</button></div>
+<div id="fallback" hidden><h2>Explore the workshops</h2><p>The illustrated project journal is available on this device.</p><button id="fallbackIndex">Open project index ↗</button></div>
+<div id="play-caption" aria-live="polite"></div>
+<section id="desk" hidden aria-label="Studio controls">
+ <div id="filmtools" hidden><label>Film <select id="film"><option>Orbit</option><option>Lyric</option><option>Beat</option></select></label>
+ <label>Frame <input type="range" min="0" max="5.9" step=".04" value="0" id="scrub"></label>
+ <button id="capture">Hang this frame ↗</button></div>
+ <div id="dispatchtools" hidden><span id="fault">Primary lane · HTTP 429</span><button id="retry">Retry primary</button><button id="bypass">Open fallback</button></div>
+ <a id="print" hidden download="M4ST-screening-poster.jpg">Save your poster ↓</a>
+</section>
+<div class="compass" aria-hidden="true"><span></span>N</div>
+<div class="world-bottom"><span id="controls">Scroll to fly &nbsp;·&nbsp; Enter to start</span><button id="travel" aria-label="Skip flight">Skip flight →</button></div>
+<div id="dpad" aria-label="Walking controls" hidden><button data-key="arrowup" aria-label="Walk forward">↑</button><div><button data-key="arrowleft" aria-label="Walk left">←</button><button data-key="arrowdown" aria-label="Walk back">↓</button><button data-key="arrowright" aria-label="Walk right">→</button></div></div>
+</section>
+</main>
+<footer><span>M4ST / PORTFOLIO</span><span id="footerInfo">Sky atelier · Expedition 01</span><a href="https://github.com/m4stanuj" target="_blank" rel="noreferrer">@m4stanuj ↗</a></footer>
+<noscript><p>Explore <a href="https://github.com/m4stanuj/MAST">MAST</a>, <a href="https://github.com/m4stanuj/M4STCLAW">M4STCLAW</a>, <a href="https://github.com/m4stanuj/mast-llm-router">mast-llm-router</a> and <a href="https://github.com/m4stanuj/kairocut">KairoCut</a>.</p></noscript>
+<script type="module" src="./main.js"></script>
+</body></html>

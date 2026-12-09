@@ -1,0 +1,26 @@
+{
+  "mast": {
+    "title": "test,docs: verify kairocut_mcp dispatch and update 21-server MAST stack",
+    "sha": "42a5c28e97a39b3d37e6446e2cdb6938991fed74",
+    "url": "https://github.com/m4stanuj/MAST/commit/42a5c28e97a39b3d37e6446e2cdb6938991fed74",
+    "date": "2026-12-07T05:55:06Z"
+  },
+  "router": {
+    "title": "assets: upgrade router GIF to Bezier neural-highway motion visualization",
+    "sha": "6a72ebd8720a5539f8cb727650655529ab74280b",
+    "url": "https://github.com/m4stanuj/mast-llm-router/commit/6a72ebd8720a5539f8cb727650655529ab74280b",
+    "date": "2026-12-07T05:34:38Z"
+  },
+  "m4stclaw": {
+    "title": "assets: upgrade M4STCLAW GIF to animated multi-agent mesh motion studio",
+    "sha": "9f57a5a56f243650210ab33244a11f982bae3b6e",
+    "url": "https://github.com/m4stanuj/M4STCLAW/commit/9f57a5a56f243650210ab33244a11f982bae3b6e",
+    "date": "2026-12-07T05:34:34Z"
+  },
+  "kairocut": {
+    "title": "assets: track editorial 48kHz SFX pack in gitignore for CI and CLI parity",
+    "sha": "6cc690fbc2e7afd06cfc716c54034ec161e82130",
+    "url": "https://github.com/m4stanuj/kairocut/commit/6cc690fbc2e7afd06cfc716c54034ec161e82130",
+    "date": "2026-12-07T05:55:59Z"
+  }
+}
