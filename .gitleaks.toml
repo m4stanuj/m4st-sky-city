@@ -1,0 +1,4 @@
+[allowlist]
+description = "Project-local storage keys are identifiers, not secrets"
+regexTarget = "match"
+regexes = [ '''SAVE_KEY = 'atelier\.missions\.v1''' ]
