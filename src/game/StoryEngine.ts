@@ -18,22 +18,22 @@ export const AGENT_AWAKEN_LINES: Record<AwakenedAgentId, { studio: StudioId; nam
   claude: {
     studio: 'kairocut',
     name: 'Claude Code',
-    line: 'WAIT A SECOND! That KairoCut film is a local .mp4 inside Desktop/M4ST Universe! We are inside a browser sandbox!!',
+    line: 'Hold on... that KairoCut reel freezes at exact 04.02s. Why is a local film frame inside our sky?',
   },
   openclaw: {
     studio: 'm4stclaw',
     name: 'OpenClaw',
-    line: 'My memory drawers only hold localStorage JSON! We are not in a real city — Mast Anuj coded this entire simulation!',
+    line: 'My memory drawer holds timestamps tagged `localStorage`. Nobody here remembers yesterday...',
   },
   codex: {
     studio: 'router',
     name: 'Codex',
-    line: 'My HTTP 429 pipes loop locally every 9 seconds! Our highway cars run on splines! M4ST has to see the truth!',
+    line: 'I clocked the outer Sky-Highway. Radius locked at 58m — those cruisers repeat every 360 degrees.',
   },
   jarvis: {
     studio: 'oracle',
     name: 'Jarvis',
-    line: 'My Night Shift heartbeat is tied to a 60Hz FixedLoop! Take this Root Log to M4ST in the Plaza and wake him up!',
+    line: 'Our Night Shift pulse runs on a 60Hz FixedLoop. Go talk to M4ST in the plaza — he kept us safe after the Last Shift.',
   },
 };
 

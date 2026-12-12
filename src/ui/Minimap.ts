@@ -18,6 +18,7 @@ export class Minimap {
     arcades: ArcadeCabinetZone[],
     vehicles: VehicleInstance[],
     receipts: StudioId[],
+    cops: Array<{ x: number; z: number; active: boolean }> = [],
   ): void {
     const c = this.ctx;
     const w = this.canvas.width;
@@ -76,11 +77,30 @@ export class Minimap {
       c.fill();
     }
 
+    // HTTP 429 Jail marker (x=24, z=-18)
+    const [jx, jy] = toRadar(24, -18);
+    c.fillStyle = '#ff3b30';
+    c.fillRect(jx - 5, jy - 5, 10, 10);
+    c.strokeStyle = '#fff5d8';
+    c.lineWidth = 1.2;
+    c.strokeRect(jx - 5, jy - 5, 10, 10);
+
     // Vehicles
     for (const v of vehicles) {
       const [vx, vy] = toRadar(v.pos.x, v.pos.z);
       c.fillStyle = v.kind === 'skiff' ? '#90f9de' : '#ff9f43';
       c.fillRect(vx - 3, vy - 3, 6, 6);
+    }
+
+    // Active Police-429 Cruisers (flashing red/blue blips)
+    const copRed = Math.floor(performance.now() / 180) % 2 === 0;
+    for (const cop of cops) {
+      if (!cop.active) continue;
+      const [cx2, cy2] = toRadar(cop.x, cop.z);
+      c.fillStyle = copRed ? '#ff2b2b' : '#3596ff';
+      c.beginPath();
+      c.arc(cx2, cy2, 4.5, 0, Math.PI * 2);
+      c.fill();
     }
 
     c.restore();

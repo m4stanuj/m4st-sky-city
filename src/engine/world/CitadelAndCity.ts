@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { ArcadeId } from '../core/EventBus.ts';
 import type { PhysicsWorld } from '../physics/PhysicsWorld.ts';
+import { attachGlbTo } from './ModelLibrary.ts';
 import type { ShaderUniformRegistry } from './TSLWaterAndShaders.ts';
 import {
   createParallaxWindowMaterial,
@@ -282,20 +283,38 @@ export function buildCitadelAndCity(
   // South Bridge extension to Highway Ring (z = 52..58)
   addStaticBlock(PAINT.limestone, 0, -0.25, 55, 8.5, 0.5, 8.0);
 
-  // Smashable Physics Crates & Traffic Cones on the Bridges & Highway!
+  // Smashable Physics Crates & Traffic Cones (real CC0 GLB props!)
   const crateMat = new THREE.MeshStandardMaterial({ color: 0xd98a4e, roughness: 0.7 });
   const coneMat = new THREE.MeshStandardMaterial({ color: 0xff6238, roughness: 0.5 });
   for (let i = 0; i < 16; i++) {
     const angle = (i / 16) * Math.PI * 2;
     const cx = Math.cos(angle) * 57.5;
     const cz = Math.sin(angle) * 57.5;
-    const mesh = new THREE.Mesh(
+    const propGroup = new THREE.Group();
+    const fallback = new THREE.Mesh(
       i % 2 === 0 ? new THREE.BoxGeometry(0.9, 0.9, 0.9) : new THREE.ConeGeometry(0.35, 0.85, 8),
       i % 2 === 0 ? crateMat : coneMat,
     );
-    mesh.castShadow = true;
-    root.add(mesh);
-    physics.addDynamicProp(mesh, cx, 0.65, cz, 0.45, 0.45, 0.45, 6);
+    propGroup.add(fallback);
+    attachGlbTo(i % 2 === 0 ? 'box.glb' : 'cone.glb', propGroup, {
+      targetLength: i % 2 === 0 ? 0.95 : 0.85,
+      baseY: -0.42,
+    });
+    root.add(propGroup);
+    physics.addDynamicProp(propGroup, cx, 0.65, cz, 0.45, 0.45, 0.45, 6);
+  }
+
+  // Stylized Kenney City-Kit Tree Clusters flanking Sky Plaza Corners
+  for (const [tx, tz] of [
+    [-7.6, 15.2],
+    [7.6, 15.2],
+    [-7.6, -3.4],
+    [7.6, -3.4],
+  ]) {
+    const patch = new THREE.Group();
+    patch.position.set(tx, 0.02, tz);
+    root.add(patch);
+    attachGlbTo('city/trees.glb', patch, { targetLength: 2.9, baseY: 0 });
   }
 
   // --- 4 STUNT JUMP RAMPS & 4 TURBO BOOST PADS ON SKY-HIGHWAY ---

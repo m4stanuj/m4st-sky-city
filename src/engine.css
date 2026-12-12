@@ -76,6 +76,61 @@ body {
 }
 
 .hud-left,
+#story-banner {
+  transition: opacity 0.55s ease, transform 0.55s ease;
+}
+
+#stage:not(.in-world) .hud-left,
+#stage:not(.in-world) #story-banner {
+  opacity: 0;
+  transform: translateY(-8px);
+}
+
+.title-card {
+  position: absolute;
+  top: 16%;
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  pointer-events: none;
+  z-index: 9;
+  color: #fff5d8;
+  text-shadow: 0 4px 28px rgba(8, 22, 20, 0.72);
+  transition: opacity 0.6s ease, transform 0.6s ease;
+}
+
+.title-card[hidden],
+#stage.in-world .title-card {
+  opacity: 0;
+  transform: translate(-50%, -14px);
+}
+
+.title-eyebrow {
+  display: block;
+  font: 700 11px / 1 system-ui, sans-serif;
+  letter-spacing: 0.24em;
+  color: #7bf4bb;
+  margin-bottom: 8px;
+}
+
+.title-card h2 {
+  margin: 0;
+  font: 600 clamp(32px, 5vw, 54px) / 1.02 "Cormorant Garamond", Georgia, serif;
+  letter-spacing: 0.02em;
+}
+
+.title-card h2 em {
+  font-style: italic;
+  color: #ffd56b;
+}
+
+.title-card p {
+  margin: 10px 0 0;
+  font: 500 13px / 1.4 system-ui, sans-serif;
+  opacity: 0.88;
+}
+
+.hud-left,
 .hud-right {
   display: flex;
   align-items: center;

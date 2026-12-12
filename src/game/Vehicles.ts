@@ -1,11 +1,14 @@
 import * as THREE from 'three';
+import type { RadioStation } from '../engine/audio/SpatialAudio.ts';
 import type { PhysicsWorld } from '../engine/physics/PhysicsWorld.ts';
+import { attachGlbTo } from '../engine/world/ModelLibrary.ts';
 
 export type VehicleKind = 'skiff' | 'car';
 
 export interface VehicleInstance {
   kind: VehicleKind;
   name: string;
+  radioStation: Exclude<RadioStation, 'off'>;
   root: THREE.Group;
   bodyMesh: THREE.Group;
   pos: THREE.Vector3;
@@ -88,7 +91,10 @@ export class VehiclesManager {
     const head = new THREE.SpotLight(0xfff1c4, 3.2, 42, 0.55, 0.45);
     head.position.set(0, 0.35, -1.7);
     head.target.position.set(0, -0.4, -12);
+    head.userData.keepOnGlb = true;
+    head.target.userData.keepOnGlb = true;
     bodyMesh.add(head, head.target);
+    attachGlbTo('race-future.glb', bodyMesh, { targetLength: 4.1, yawOffset: Math.PI, baseY: -0.32 });
 
     const trailData = new Float32Array(30 * 3);
     const tGeo = this.smokeGeo.clone();
@@ -103,6 +109,7 @@ export class VehiclesManager {
     return {
       kind: 'skiff',
       name: 'M4ST Hover-Skiff',
+      radioStation: 'cyber',
       root,
       bodyMesh,
       pos: spawn.clone(),
@@ -143,14 +150,17 @@ export class VehiclesManager {
       for (const wz of [-1.32, 1.32]) {
         const w = new THREE.Mesh(wheelGeo, tireMat);
         w.position.set(wx, -0.18, wz);
-        root.add(w);
+        bodyMesh.add(w);
       }
     }
 
     const head = new THREE.SpotLight(0xfff5d8, 4.0, 55, 0.6, 0.4);
     head.position.set(0, 0.25, -2.05);
     head.target.position.set(0, -0.35, -14);
+    head.userData.keepOnGlb = true;
+    head.target.userData.keepOnGlb = true;
     bodyMesh.add(head, head.target);
+    attachGlbTo('sedan-sports.glb', bodyMesh, { targetLength: 4.35, yawOffset: Math.PI, baseY: -0.52 });
 
     const trailData = new Float32Array(30 * 3);
     const tGeo = this.smokeGeo.clone();
@@ -165,6 +175,7 @@ export class VehiclesManager {
     return {
       kind: 'car',
       name: 'Apex GT Cyber-Coupe',
+      radioStation: 'phonk',
       root,
       bodyMesh,
       pos: spawn.clone(),

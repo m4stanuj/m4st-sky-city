@@ -24,7 +24,7 @@ import { buildSeamlessStudios } from './engine/world/SeamlessStudios.ts';
 import { MISSIONS, MISSION_ORDER, MissionChain, type MissionId } from './game/MissionChain.ts';
 import { captureFilmFrame } from './game/PosterCapture.ts';
 import { ReunionWalk } from './game/ReunionWalk.ts';
-import { AGENT_AWAKEN_LINES, StoryEngine } from './game/StoryEngine.ts';
+import { AGENT_AWAKEN_LINES, CLIMAX_SCRIPT, StoryEngine } from './game/StoryEngine.ts';
 import { TrafficAndWantedSystem } from './game/TrafficAndWanted.ts';
 import { TreasureVault } from './game/TreasureVault.ts';
 import { VehiclesManager } from './game/Vehicles.ts';
@@ -217,6 +217,8 @@ async function boot(): Promise<void> {
       physics.teleportPlayer(0, 1.4, 11.5);
     } else if (target === 'highway') {
       physics.teleportPlayer(0, 1.4, 52.5);
+    } else if (target === 'jail') {
+      physics.teleportPlayer(17.5, 1.4, -17.5);
     } else {
       physics.teleportPlayer(0, 1.4, 9);
     }
@@ -304,7 +306,7 @@ async function boot(): Promise<void> {
     );
   };
 
-  const triggerConfront = () => {
+  const triggerLastShift = () => {
     input.releaseLock();
     input.reset();
     audio.unlock();
@@ -363,6 +365,60 @@ async function boot(): Promise<void> {
       },
     });
   };
+
+  const triggerConfront = () => {
+    if (story.state.rootAccess || (!story.canConfrontMast() && missions.canStartFinale())) {
+      triggerLastShift();
+      return;
+    }
+    let idx = 0;
+    const renderBeat = () => {
+      const beat = CLIMAX_SCRIPT[idx];
+      if (!beat) {
+        closeStoryModal();
+        story.completeAwakening();
+        traffic.clearHeat();
+        audio.cue('gift');
+        showToast(
+          'SANDBOX AWAKENED · ROOT ACCESS!',
+          'Matrix Vision [V], Zero Wanted Heat, & Vehicle Spawner [P] unlocked!',
+          'gift',
+        );
+        syncHud();
+        return;
+      }
+      openStoryModal(
+        `THE M4ST AWAKENING · (${idx + 1}/${CLIMAX_SCRIPT.length})`,
+        `<strong>${beat.speaker}:</strong> "${beat.text}"`,
+        [
+          {
+            label: idx === CLIMAX_SCRIPT.length - 1 ? 'Claim Sandbox Root Access →' : 'Continue →',
+            onClick: () => {
+              idx++;
+              if (idx === 3) {
+                audio.playGlitch();
+                toggleWireframe();
+                window.setTimeout(() => toggleWireframe(), 900);
+              }
+              renderBeat();
+            },
+          },
+          ...(idx === 0 && missions.canStartFinale()
+            ? [
+                {
+                  label: 'Skip to After the Last Shift Finale →',
+                  onClick: () => {
+                    closeStoryModal();
+                    triggerLastShift();
+                  },
+                },
+              ]
+            : []),
+        ],
+      );
+    };
+    renderBeat();
+  };
   $('#last-shift').onclick = triggerConfront;
 
   const phone = new M4stPhone(stage, persistence, bus, audio, atmosphere, vault, story, traffic, {
@@ -408,8 +464,9 @@ async function boot(): Promise<void> {
       missions.completedCount > 0 || missions.activeMission || missions.finalePhase !== 'locked'
         ? missions.getObjectiveText()
         : story.getObjectiveText();
+    const zeroHeat = Boolean(s.activeCheats.zeroHeat);
     const wantedEl = $('#wanted-hud');
-    wantedEl.hidden = traffic.wantedLevel === 0 || story.state.rootAccess;
+    wantedEl.hidden = traffic.wantedLevel === 0 || zeroHeat;
     wantedEl.textContent = `${'★'.repeat(traffic.wantedLevel)} ANOMALY HEAT`;
     const jailEl = $('#jail-hud');
     jailEl.hidden = !traffic.inJail;
@@ -433,6 +490,7 @@ async function boot(): Promise<void> {
       $<HTMLAnchorElement>('#print').href = s.poster.image;
     }
 
+    stage.classList.toggle('in-world', phase !== 'flight');
     const mobile = matchMedia('(pointer:coarse), (max-width:850px)').matches;
     $('#dpad').hidden = phase === 'flight' || !mobile;
     $('#speedo').hidden = !vehicles.activeVehicle;
@@ -794,6 +852,9 @@ async function boot(): Promise<void> {
         return { studio: z.id, label: STUDIOS[z.id].place, indoors: z.id !== 'mast' };
       }
     }
+    if (pos.x >= 19.2 && pos.x <= 29 && pos.z >= -23 && pos.z <= -13) {
+      return { studio: null, label: 'HTTP 429 Jail', indoors: true };
+    }
     if (Math.abs(pos.x) < 11 && pos.z >= 16.5 && pos.z <= 53.5)
       return { studio: null, label: 'Waterfall Bridge', indoors: false };
     if (Math.hypot(pos.x, pos.z) > 42) return { studio: null, label: 'Sky-Highway Ring', indoors: false };
@@ -827,12 +888,13 @@ async function boot(): Promise<void> {
       if (input.consumeJustPressed('r')) {
         const station = audio.cycleRadio();
         const label = {
-          atelier: 'Atelier Lofi FM',
-          phonk: 'HUSS Phonk FM',
-          cyber: 'Cyber Synthwave 84',
+          lofi: 'Chai & Clouds LoFi',
+          phonk: 'Brazil Phonk Drift',
+          cyber: 'Vice Synthwave 84',
+          desi: 'Desi Street Bass',
           off: 'Radio Off',
         }[station];
-        say(`Radio [R]: ${label}`, 2.4);
+        say(`Radio [R]: ${label}`, 2.6);
       }
       if (input.consumeJustPressed('h') && vehicles.activeVehicle) {
         audio.playHorn();
@@ -887,6 +949,14 @@ async function boot(): Promise<void> {
 
       const cheats = persistence.getState().activeCheats;
 
+      const stationTitle = {
+        lofi: 'Chai & Clouds LoFi',
+        phonk: 'Brazil Phonk Drift',
+        cyber: 'Vice Synthwave 84',
+        desi: 'Desi Street Bass',
+        off: 'Radio Off',
+      };
+
       // Vehicle Enter / Hijack / Exit [F]
       if (input.consumeJustPressed('f')) {
         if (vehicles.activeVehicle) {
@@ -895,26 +965,29 @@ async function boot(): Promise<void> {
           camCtrl.mode = 'thirdPerson';
           physics.teleportPlayer(exitPos.x + 2.1, exitPos.y + 0.8, exitPos.z);
           audio.setVehicleRpm(false, 0);
+          audio.setRadio('off');
           audio.cue('door');
           syncHud();
         } else {
           const nearVeh = vehicles.findNearest(playerPos, 4.4, traffic.getHijackableVehicles());
           if (nearVeh) {
-            const hijacked = traffic.tryHijack(nearVeh, scene, story.state.rootAccess);
+            const zeroHeat = Boolean(persistence.getState().activeCheats.zeroHeat);
+            const hijacked = traffic.tryHijack(nearVeh, scene, zeroHeat);
             if (hijacked) {
               vehicles.adoptVehicle(nearVeh);
               const firstSteal = story.recordCarSteal();
               story.awakenAgent('codex');
-              audio.playMemeSfx('429');
+              audio.playMemeSfx('boom');
               showToast(
                 `CARJACKED ${hijacked.driverName}!`,
-                `${hijacked.yell}${firstSteal ? ' (Heat ★ +1 — watch out for Warden-429!)' : ''}`,
+                `${hijacked.yell}${firstSteal ? ' (Heat ★ +1 — Police-429 Interceptors en route!)' : ''}`,
                 'warn',
               );
             } else {
               vehicles.activeVehicle = nearVeh;
-              say(`Mounted ${nearVeh.name} · Shift to Boost · [F] to Dismount`, 3);
             }
+            audio.setRadio(nearVeh.radioStation);
+            say(`📻 CAR RADIO: ${stationTitle[nearVeh.radioStation]} · [R] Tune · [F] Exit`, 3.5);
             camCtrl.mode = 'vehicle';
             audio.cue('door');
             syncHud();
@@ -930,6 +1003,7 @@ async function boot(): Promise<void> {
       // Update Vehicle or On-Foot Player Physics
       playerPrevPos.copy(playerPos);
       if (vehicles.activeVehicle) {
+        avatar.root.visible = false;
         if (input.consumeJustPressed('shift')) audio.playBoost();
         vehicles.update(
           snap.moveZ,
@@ -942,15 +1016,19 @@ async function boot(): Promise<void> {
           traffic.getHijackableVehicles(),
           (imp) => {
             if (imp.kind === 'stunt') {
-              audio.cue('gift');
+              audio.playStunt();
               showToast('AIR STUNT!', `Sky-Highway jump (${imp.intensity.toFixed(1)}s air time)!`, 'gift');
               return;
             }
             audio.playCrash(imp.intensity);
             camCtrl.addShake(imp.intensity * 0.24);
             if (imp.kind === 'car' && imp.other) {
-              const reaction = traffic.reactToCrash(imp.other);
-              if (reaction) say(`${reaction.driverName}: "${reaction.yell}"`, 3.2);
+              const zeroHeat = Boolean(persistence.getState().activeCheats.zeroHeat);
+              const reaction = traffic.reactToCrash(imp.other, zeroHeat);
+              if (reaction) {
+                say(`${reaction.driverName}: "${reaction.yell}"`, 3.2);
+                syncHud();
+              }
             }
           },
         );
@@ -1053,6 +1131,11 @@ async function boot(): Promise<void> {
             showToast('DISPATCH COMPLETE', STUDIOS[doneStudio].result, 'gift');
             const woke = story.awakenByStudio(doneStudio);
             if (woke) {
+              audio.playGlitch();
+              if (!story.state.wireframeMode) {
+                toggleWireframe();
+                window.setTimeout(() => toggleWireframe(), 380);
+              }
               showToast(`${AGENT_AWAKEN_LINES[woke].name} Awakened!`, AGENT_AWAKEN_LINES[woke].line, 'gift');
             }
             if (doneStudio === 'mast') {
@@ -1092,6 +1175,7 @@ async function boot(): Promise<void> {
       reunion.update(elapsed, dt, paused);
 
       // Update AI Traffic, Wanted Heat & Sandbox Jail
+      const zeroHeat = Boolean(persistence.getState().activeCheats.zeroHeat);
       traffic.update(
         elapsed,
         dt,
@@ -1099,13 +1183,15 @@ async function boot(): Promise<void> {
         vehicles.activeVehicle,
         scene,
         physics,
-        story.state.rootAccess,
+        zeroHeat,
         (speaker, line) => say(`${speaker}: "${line}"`, 3.5),
         () => {
           if (vehicles.activeVehicle) {
             vehicles.activeVehicle = null;
             camCtrl.mode = 'thirdPerson';
           }
+          audio.setVehicleRpm(false, 0);
+          audio.setRadio('off');
           audio.playMemeSfx('429');
           showToast(
             'BUSTED · HTTP 429 QUARANTINE!',
@@ -1114,7 +1200,20 @@ async function boot(): Promise<void> {
           );
           syncHud();
         },
+        () => {
+          showToast('QUARANTINE EXPIRED', 'Released back to Sky Plaza.', 'info');
+          syncHud();
+        },
       );
+      if (traffic.wantedLevel > 0 && !zeroHeat) {
+        audio.playSiren();
+        if (traffic.catchProgress > 0.1) {
+          $('#wanted-hud').textContent =
+            `${'★'.repeat(traffic.wantedLevel)} BUSTING ${Math.min(99, Math.round(traffic.catchProgress * 87))}%!! FLOOR IT!`;
+        } else {
+          $('#wanted-hud').textContent = `${'★'.repeat(traffic.wantedLevel)} POLICE-429 PURSUIT`;
+        }
+      }
       if (traffic.inJail) {
         $('#jail-hud').textContent = `HTTP 429 JAIL · ${Math.ceil(traffic.jailTimer)}s`;
       }
@@ -1122,7 +1221,7 @@ async function boot(): Promise<void> {
       // Treasure Gaps proximity + Gold Highway Tokens + Arcade / Vehicle / Jail / Story prompt check
       vault.update(elapsed, playerPos);
       if (citadel.collectCoinNear(playerPos)) {
-        audio.playMemeSfx('150');
+        audio.playCoin();
         say('₹150 SKY TOKEN COLLECTED!', 2.0);
       }
 
@@ -1235,6 +1334,7 @@ async function boot(): Promise<void> {
       }
 
       atmosphere.update(paused ? 0 : frameDt, timeSec, camCtrl.camera.position);
+      audio.updateEnvironment(Math.hypot(playerPos.x, playerPos.z - 28), playerPos.y, paused);
       citadel.update(timeSec, atmosphere.getNightFactor());
       studios.update(timeSec, frameDt, activeStudio, dispatch.progress, paused);
 
@@ -1259,6 +1359,7 @@ async function boot(): Promise<void> {
           citadel.arcadeZones,
           [...vehicles.vehicles, ...traffic.getHijackableVehicles()],
           persistence.getState().receipts,
+          traffic.enforcers.map((e) => ({ x: e.pos.x, z: e.pos.z, active: e.active })),
         );
       }
 

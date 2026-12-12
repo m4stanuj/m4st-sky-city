@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { PhysicsWorld } from '../engine/physics/PhysicsWorld.ts';
 import { type AgentPetInstance, type AgentPetKind, buildAgentPet } from '../engine/world/AgentPets.ts';
+import { attachGlbTo } from '../engine/world/ModelLibrary.ts';
 import type { VehicleInstance } from './Vehicles.ts';
 
 export interface TrafficCar {
@@ -44,7 +45,14 @@ const HIJACK_YELLS = [
 export class TrafficAndWantedSystem {
   readonly trafficCars: TrafficCar[] = [];
   readonly ejectedDrivers: EjectedDriver[] = [];
-  readonly enforcers: Array<{ pet: AgentPetInstance; pos: THREE.Vector3; active: boolean }> = [];
+  readonly enforcers: Array<{
+    pet: AgentPetInstance;
+    cruiser: THREE.Group;
+    redBar: THREE.Mesh;
+    blueBar: THREE.Mesh;
+    pos: THREE.Vector3;
+    active: boolean;
+  }> = [];
   readonly jailLaserBars: THREE.Mesh[] = [];
   readonly jailCenter = new THREE.Vector3(24, 0.5, -18);
   readonly jailVentPos = new THREE.Vector3(26.8, 0.8, -20.5);
@@ -58,6 +66,7 @@ export class TrafficAndWantedSystem {
   wardenPet: AgentPetInstance;
   private jailGateOpen = false;
   private lastChatterTime = 0;
+  private lastPlayerPos = new THREE.Vector3(0, 1, 9);
 
   constructor(scene: THREE.Scene, physics: PhysicsWorld) {
     // 1. Build 6 Hijackable Agent-Driven Cars on the Sky-Highway (radius 55m & 61m)
@@ -155,20 +164,37 @@ export class TrafficAndWantedSystem {
         for (const wz of [-1.25, 1.25]) {
           const w = new THREE.Mesh(wheelGeo, tireMat);
           w.position.set(wx, -0.18, wz);
-          root.add(w);
+          bodyMesh.add(w);
         }
       }
 
       const head = new THREE.SpotLight(0xfff5d8, 2.2, 34, 0.55, 0.4);
       head.position.set(0, 0.25, -1.95);
       head.target.position.set(0, -0.35, -11);
+      head.userData.keepOnGlb = true;
+      head.target.userData.keepOnGlb = true;
       bodyMesh.add(head, head.target);
 
       const driverMesh = buildAgentPet(cfg.driver, cfg.driverName);
       driverMesh.root.scale.setScalar(0.55);
       driverMesh.root.position.set(-0.32, 0.28, 0.05);
       driverMesh.root.rotation.y = Math.PI;
+      driverMesh.root.userData.keepOnGlb = true;
       bodyMesh.add(driverMesh.root);
+
+      const carGlbs = [
+        'taxi.glb',
+        'hatchback-sports.glb',
+        'suv-luxury.glb',
+        'delivery.glb',
+        'sedan-sports.glb',
+        'race-future.glb',
+      ];
+      attachGlbTo(carGlbs[this.trafficCars.length % carGlbs.length], bodyMesh, {
+        targetLength: 4.2,
+        yawOffset: Math.PI,
+        baseY: -0.5,
+      });
 
       const trailData = new Float32Array(24 * 3);
       const tGeo = trailGeo.clone();
@@ -185,9 +211,12 @@ export class TrafficAndWantedSystem {
       root.position.copy(pos);
       scene.add(root, trailMesh);
 
+      const stations = ['phonk', 'cyber', 'lofi', 'desi'] as const;
+      const stationIdx = this.trafficCars.length % stations.length;
       const vehicle: VehicleInstance = {
         kind: 'car',
         name: `${cfg.driverName}'s Cruiser`,
+        radioStation: stations[stationIdx],
         root,
         bodyMesh,
         pos,
@@ -216,12 +245,46 @@ export class TrafficAndWantedSystem {
       });
     }
 
-    // 2. Build 2 Enforcer Pursuit Pets
+    // 2. Build 2 Police-429 Interceptor Cruisers + Enforcer Drivers
+    const copDark = new THREE.MeshStandardMaterial({ color: 0x101826, roughness: 0.35, metalness: 0.65 });
+    const copWhite = new THREE.MeshStandardMaterial({ color: 0xf4f7fb, roughness: 0.4, metalness: 0.3 });
     for (let i = 0; i < 2; i++) {
-      const pet = buildAgentPet('enforcer', `Warden-429-${i + 1}`);
-      pet.root.visible = false;
-      scene.add(pet.root);
-      this.enforcers.push({ pet, pos: new THREE.Vector3(0, 0, 50), active: false });
+      const pet = buildAgentPet('enforcer', `Police-429-${i + 1}`);
+      const cruiser = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.6, 4.3), copDark);
+      body.position.y = 0.45;
+      const doors = new THREE.Mesh(new THREE.BoxGeometry(2.04, 0.56, 1.8), copWhite);
+      doors.position.y = 0.46;
+      const roof = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.48, 2.0), copWhite);
+      roof.position.set(0, 0.96, 0.1);
+      const redBar = new THREE.Mesh(
+        new THREE.BoxGeometry(0.65, 0.16, 0.28),
+        new THREE.MeshBasicMaterial({ color: 0xff2b2b, toneMapped: false }),
+      );
+      redBar.position.set(-0.36, 1.48, 0.1);
+      redBar.userData.keepOnGlb = true;
+      const blueBar = new THREE.Mesh(
+        new THREE.BoxGeometry(0.65, 0.16, 0.28),
+        new THREE.MeshBasicMaterial({ color: 0x2b7bff, toneMapped: false }),
+      );
+      blueBar.position.set(0.36, 1.48, 0.1);
+      blueBar.userData.keepOnGlb = true;
+      cruiser.add(body, doors, roof, redBar, blueBar);
+      pet.root.scale.setScalar(0.6);
+      pet.root.position.set(0, 1.05, -0.35);
+      pet.root.userData.keepOnGlb = true;
+      cruiser.add(pet.root);
+      attachGlbTo('police.glb', cruiser, { targetLength: 4.4, yawOffset: Math.PI, baseY: -0.15 });
+      cruiser.visible = false;
+      scene.add(cruiser);
+      this.enforcers.push({
+        pet,
+        cruiser,
+        redBar,
+        blueBar,
+        pos: new THREE.Vector3(0, 0.2, 46),
+        active: false,
+      });
     }
 
     // 3. Build Physical 3D Sandbox Jail ("HTTP 429 Quarantine Cell") at North-East Sky Dock (x=24, z=-18)
@@ -308,6 +371,14 @@ export class TrafficAndWantedSystem {
     jsign.rotation.y = -Math.PI / 2;
     jailGroup.add(jsign);
 
+    // Tall Red Sky Beacon above HTTP 429 Jail so players can always spot it from Courtyard & Highway!
+    const beacon = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.18, 0.45, 9.5, 10),
+      new THREE.MeshBasicMaterial({ color: 0xff3b30, transparent: true, opacity: 0.48, toneMapped: false }),
+    );
+    beacon.position.set(24, 9.0, -18);
+    jailGroup.add(beacon);
+
     // Warden Bot standing guard outside cell door
     this.wardenPet = buildAgentPet('enforcer', 'Warden-429');
     this.wardenPet.root.position.set(18.2, 0, -18);
@@ -319,14 +390,17 @@ export class TrafficAndWantedSystem {
     return this.trafficCars.map((c) => c.vehicle);
   }
 
-  reactToCrash(hitVehicle: VehicleInstance): { driverName: string; yell: string } | null {
+  reactToCrash(hitVehicle: VehicleInstance, rootAccess = false): { driverName: string; yell: string } | null {
     const tc = this.trafficCars.find((c) => c.vehicle === hitVehicle && !c.hijacked);
     if (!tc) return null;
     tc.stunTimer = 1.4;
     tc.speed = -4.5;
+    if (!rootAccess) {
+      this.addHeat(1, this.lastPlayerPos);
+    }
     return {
       driverName: tc.driverName,
-      yell: 'OI! MY BUMPER!! WATCH WHERE YOU DRIVE, HUMAN!',
+      yell: 'OI! MY BUMPER!! POLICE-429 DISPATCHED!',
     };
   }
 
@@ -363,15 +437,21 @@ export class TrafficAndWantedSystem {
     return { driverName: tc.driverName, yell };
   }
 
-  addHeat(stars: number): void {
+  addHeat(stars: number, nearPos?: THREE.Vector3): void {
     this.wantedLevel = Math.min(3, this.wantedLevel + stars);
-    this.heatTimer = 28;
+    this.heatTimer = 34;
+    const anchor = nearPos ?? this.lastPlayerPos;
     for (let i = 0; i < this.enforcers.length; i++) {
       const enf = this.enforcers[i];
       if (this.wantedLevel >= 1 && !enf.active) {
         enf.active = true;
-        enf.pos.set(i === 0 ? -4 : 4, 0.5, 22);
-        enf.pet.root.visible = true;
+        const offsetAngle = (i === 0 ? 1 : -1) * 0.85;
+        enf.pos.set(
+          anchor.x + Math.sin(offsetAngle) * 26,
+          Math.max(0.2, anchor.y),
+          anchor.z + Math.cos(offsetAngle) * 26,
+        );
+        enf.cruiser.visible = true;
       }
     }
   }
@@ -382,13 +462,13 @@ export class TrafficAndWantedSystem {
     this.catchProgress = 0;
     for (const enf of this.enforcers) {
       enf.active = false;
-      enf.pet.root.visible = false;
+      enf.cruiser.visible = false;
     }
   }
 
   sendToJail(physics: PhysicsWorld): void {
     this.inJail = true;
-    this.jailTimer = 18;
+    this.jailTimer = 25;
     this.jailGateOpen = false;
     this.clearHeat();
     for (const bar of this.jailLaserBars) bar.visible = true;
@@ -422,6 +502,7 @@ export class TrafficAndWantedSystem {
     rootAccess: boolean,
     onChatter: (speaker: string, line: string) => void,
     onBusted: () => void,
+    onJailExpired?: () => void,
   ): void {
     // 1. Update AI-Driven Highway Traffic
     for (const tc of this.trafficCars) {
@@ -504,45 +585,57 @@ export class TrafficAndWantedSystem {
       if (this.jailTimer <= 0) {
         this.escapeFromJail(physics, 'timer');
         onChatter('Warden-429', 'HTTP 429 cooldown expired. Returning Unit #402 to Plaza.');
+        onJailExpired?.();
       }
       return;
     }
 
-    // 4. Wanted Heat & Enforcer Pursuit
+    // 4. Wanted Heat & Police-429 Interceptor Pursuit (works on foot AND vs stolen cars!)
+    this.lastPlayerPos.copy(playerPos);
     if (this.wantedLevel > 0 && !rootAccess) {
       this.heatTimer -= dt;
       if (this.heatTimer <= 0) {
         this.clearHeat();
-        onChatter('Sandbox Security', 'Anomaly trace cooled down. Heat cleared.');
+        onChatter('Police-429 Dispatch', 'Visual lost. Pursuit cooled down.');
         return;
       }
 
-      const chaseSpeed = 4.2 + this.wantedLevel * 1.4;
+      const playerSpeed = activeVehicle ? Math.abs(activeVehicle.speed) : 0;
+      const chaseSpeed = (activeVehicle ? 15.5 : 6.2) + this.wantedLevel * (activeVehicle ? 4.8 : 1.5);
+      const flashRed = Math.floor(time * 9) % 2 === 0;
       let touching = false;
+
       for (const enf of this.enforcers) {
         if (!enf.active) continue;
+        (enf.redBar.material as THREE.MeshBasicMaterial).color.setHex(flashRed ? 0xff2b2b : 0x3b0909);
+        (enf.blueBar.material as THREE.MeshBasicMaterial).color.setHex(flashRed ? 0x0a1c42 : 0x3596ff);
+
         const dx = playerPos.x - enf.pos.x;
         const dz = playerPos.z - enf.pos.z;
         const d = Math.hypot(dx, dz);
-        if (d > 1.2) {
+        if (d > 2.2) {
           enf.pos.x += (dx / d) * chaseSpeed * dt;
           enf.pos.z += (dz / d) * chaseSpeed * dt;
         }
-        enf.pos.y = THREE.MathUtils.lerp(enf.pos.y, Math.max(0, playerPos.y - 0.8), 1 - Math.exp(-4 * dt));
-        enf.pet.root.position.copy(enf.pos);
-        enf.pet.root.rotation.y = Math.atan2(dx, dz);
-        enf.pet.animate(time, d > 1.3, true, true);
-        if (d < 2.15 && !activeVehicle) touching = true;
+        enf.pos.y = THREE.MathUtils.lerp(enf.pos.y, Math.max(0.15, playerPos.y - 0.3), 1 - Math.exp(-5 * dt));
+        enf.cruiser.position.copy(enf.pos);
+        enf.cruiser.rotation.y = Math.atan2(-dx, -dz);
+        enf.pet.animate(time, true, true, true);
+
+        // Arrest check: intercept on foot (< 2.5m) OR box/slow down player's car (< 4.2m & speed < 14 m/s)
+        if ((!activeVehicle && d < 2.5) || (activeVehicle && d < 4.2 && playerSpeed < 14.5)) {
+          touching = true;
+        }
       }
 
       if (touching) {
         this.catchProgress += dt;
-        if (this.catchProgress >= 0.75) {
+        if (this.catchProgress >= 1.15) {
           this.sendToJail(physics);
           onBusted();
         }
       } else {
-        this.catchProgress = Math.max(0, this.catchProgress - dt * 0.5);
+        this.catchProgress = Math.max(0, this.catchProgress - dt * 0.45);
       }
     }
   }

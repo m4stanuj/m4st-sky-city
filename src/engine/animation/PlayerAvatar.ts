@@ -1,8 +1,12 @@
 import * as THREE from 'three';
+import { attachGlbTo } from '../world/ModelLibrary.ts';
 
 export class PlayerAvatar {
   readonly root = new THREE.Group();
   private readonly torso = new THREE.Group();
+  private mixer: THREE.AnimationMixer | null = null;
+  private actions: Record<string, THREE.AnimationAction> = {};
+  private activeAction = '';
   private readonly headGroup = new THREE.Group();
   private readonly leftArm = new THREE.Group();
   private readonly rightArm = new THREE.Group();
@@ -107,6 +111,24 @@ export class PlayerAvatar {
     this.trailPoints.visible = false;
     this.trailPoints.frustumCulled = false;
     scene.add(this.root, this.trailPoints);
+
+    // Upgrade Player Avatar to rigged RobotExpressive.glb hero model!
+    this.cape.userData.keepOnGlb = true;
+    attachGlbTo(
+      'robot-hero.glb',
+      this.torso,
+      { targetLength: 1.55, yawOffset: Math.PI, baseY: -0.62 },
+      (model, clips) => {
+        this.mixer = new THREE.AnimationMixer(model);
+        for (const clip of clips) {
+          this.actions[clip.name] = this.mixer.clipAction(clip);
+        }
+        if (this.actions.Idle) {
+          this.actions.Idle.play();
+          this.activeAction = 'Idle';
+        }
+      },
+    );
   }
 
   update(
@@ -139,6 +161,17 @@ export class PlayerAvatar {
     }
 
     const moving = speed > 0.4;
+    if (this.mixer) {
+      this.mixer.update(opts.reducedMotion ? 0 : dt);
+      const desired = !grounded ? 'Jump' : speed > 7 ? 'Running' : moving ? 'Walking' : 'Idle';
+      if (desired !== this.activeAction && this.actions[desired]) {
+        this.actions[this.activeAction]?.fadeOut(0.15);
+        this.actions[desired].reset().fadeIn(0.15).play();
+        this.activeAction = desired;
+      }
+      return;
+    }
+
     if (moving && grounded) {
       this.stride += speed * dt * 2.2;
     }

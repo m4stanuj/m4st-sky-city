@@ -21,6 +21,7 @@ export interface VaultState {
     turbo: boolean;
     goldenTrail: boolean;
     cape: boolean;
+    zeroHeat?: boolean;
   };
   muted: boolean;
   poster?: PosterRecord;
@@ -45,6 +46,7 @@ export function createDefaultVault(): VaultState {
       turbo: false,
       goldenTrail: false,
       cape: false,
+      zeroHeat: false,
     },
     muted: false,
   };

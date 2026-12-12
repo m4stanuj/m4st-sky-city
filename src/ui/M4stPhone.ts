@@ -1,4 +1,4 @@
-import type { SpatialAudio } from '../engine/audio/SpatialAudio.ts';
+import type { RadioStation, SpatialAudio } from '../engine/audio/SpatialAudio.ts';
 import type { EventBus, StudioId } from '../engine/core/EventBus.ts';
 import type { PersistenceManager } from '../engine/core/Persistence.ts';
 import type { Atmosphere } from '../engine/world/Atmosphere.ts';
@@ -101,6 +101,7 @@ export class M4stPhone {
           <label><input type="checkbox" data-cheat="chaos" ${s.activeCheats.chaos ? 'checked' : ''} ${!s.gifts.includes('chaos_mode') ? 'disabled' : ''}> Chaos Head</label>
           <label><input type="checkbox" data-cheat="goldenTrail" ${s.activeCheats.goldenTrail ? 'checked' : ''} ${!s.gifts.includes('golden_trail') ? 'disabled' : ''}> Gold Trail</label>
           <label><input type="checkbox" data-cheat="cape" ${s.activeCheats.cape ? 'checked' : ''} ${!s.gifts.includes('champion_cape') ? 'disabled' : ''}> Cape</label>
+          <label><input type="checkbox" data-cheat="zeroHeat" ${s.activeCheats.zeroHeat ? 'checked' : ''}> Zero Heat</label>
         </div>
         <div class="phone-list">${gapRows}</div>
         <button type="button" class="phone-btn" data-download-bp>Download Collector Blueprint SVG ↓</button>
@@ -108,22 +109,23 @@ export class M4stPhone {
     } else if (this.tab === 'radio') {
       bodyHtml = `
         <div class="phone-sec">
-          <h4>Sky-City FM [R]</h4>
+          <h4>Sky-City FM [R] · Trending Stems</h4>
           <div class="phone-row">
-            <button type="button" data-radio="atelier" class="${this.audio.getRadio() === 'atelier' ? 'active' : ''}">Atelier Lofi</button>
-            <button type="button" data-radio="phonk" class="${this.audio.getRadio() === 'phonk' ? 'active' : ''}">HUSS Phonk</button>
-            <button type="button" data-radio="cyber" class="${this.audio.getRadio() === 'cyber' ? 'active' : ''}">Cyber Synth</button>
+            <button type="button" data-radio="lofi" class="${this.audio.getRadio() === 'lofi' ? 'active' : ''}">Chai LoFi</button>
+            <button type="button" data-radio="phonk" class="${this.audio.getRadio() === 'phonk' ? 'active' : ''}">Brazil Phonk</button>
+            <button type="button" data-radio="cyber" class="${this.audio.getRadio() === 'cyber' ? 'active' : ''}">Vice Synth 84</button>
+            <button type="button" data-radio="desi" class="${this.audio.getRadio() === 'desi' ? 'active' : ''}">Desi Bass</button>
             <button type="button" data-radio="off" class="${this.audio.getRadio() === 'off' ? 'active' : ''}">Mute</button>
           </div>
         </div>
         <div class="phone-sec">
-          <h4>Desi Meme Soundboard</h4>
+          <h4>Trending SFX &amp; Meme Board</h4>
           <div class="phone-grid">
-            <button type="button" data-sfx="huss">HUSS HUSS!</button>
-            <button type="button" data-sfx="150">150 Rupiya!</button>
+            <button type="button" data-sfx="boom">Vine Boom</button>
+            <button type="button" data-sfx="150">₹150 Ding</button>
             <button type="button" data-sfx="429">429 Siren</button>
+            <button type="button" data-sfx="huss">HUSS Beat</button>
             <button type="button" data-sfx="chai">Chai Sip</button>
-            <button type="button" data-sfx="gong">Boss Gong</button>
           </div>
         </div>
       `;
@@ -154,14 +156,16 @@ export class M4stPhone {
             <button type="button" data-tp="mast">MAST Bench</button>
             <button type="button" data-tp="arcade">Arcade Strip</button>
             <button type="button" data-tp="highway">Sky-Highway</button>
+            <button type="button" data-tp="jail">429 Jail</button>
           </div>
         </div>
         <div class="phone-sec">
-          <h4>Sandbox Vehicles &amp; Root Tools</h4>
+          <h4>Sandbox Vehicles &amp; Police Tools</h4>
           <div class="phone-row">
             <button type="button" data-spawn="skiff" ${!(this.story.state.rootAccess || s.gifts.includes('sky_key')) ? 'disabled title="Unlock Root Access or Sky Key"' : ''}>Spawn Skiff</button>
             <button type="button" data-spawn="car" ${!this.story.state.rootAccess ? 'disabled title="Finish M4ST Awakening Climax"' : ''}>Spawn Coupe</button>
             <button type="button" data-wireframe ${!this.story.state.rootAccess ? 'disabled title="Unlock Root Access"' : ''}>Matrix View [V]</button>
+            <button type="button" data-trigger-police>Summon Police-429</button>
             ${this.traffic.inJail ? '<button type="button" data-bail>Pay 150 Rupiya Bail</button>' : ''}
           </div>
         </div>
@@ -217,7 +221,7 @@ export class M4stPhone {
     for (const b of this.root.querySelectorAll<HTMLButtonElement>('[data-radio]')) {
       b.onclick = () => {
         this.audio.unlock();
-        this.audio.setRadio(b.dataset.radio as 'atelier' | 'phonk' | 'off');
+        this.audio.setRadio(b.dataset.radio as RadioStation);
         this.render();
       };
     }
@@ -225,7 +229,7 @@ export class M4stPhone {
     for (const b of this.root.querySelectorAll<HTMLButtonElement>('[data-sfx]')) {
       b.onclick = () => {
         this.audio.unlock();
-        this.audio.playMemeSfx(b.dataset.sfx as 'huss' | '150' | '429' | 'chai' | 'gong');
+        this.audio.playMemeSfx(b.dataset.sfx as 'huss' | '150' | '429' | 'chai' | 'gong' | 'boom');
       };
     }
 
@@ -283,6 +287,20 @@ export class M4stPhone {
       this.toggle(false);
     });
 
+    this.root.querySelector('[data-trigger-police]')?.addEventListener('click', () => {
+      const s = this.persistence.getState();
+      s.activeCheats.zeroHeat = false;
+      this.persistence.save();
+      this.traffic.addHeat(2);
+      this.bus.emit('ui:sync', {});
+      this.bus.emit('toast:show', {
+        title: 'POLICE-429 DISPATCHED!',
+        detail: '2 Interceptor Cruisers locking onto your signal!',
+        kind: 'warn',
+      });
+      this.toggle(false);
+    });
+
     const form = this.root.querySelector<HTMLFormElement>('.phone-cli-form');
     const input = this.root.querySelector<HTMLInputElement>('.phone-cli-form input');
     if (form && input) {
@@ -319,6 +337,13 @@ export class M4stPhone {
       } else {
         this.cliLog.push('You are not inside HTTP 429 Quarantine right now.');
       }
+    } else if (head === 'police') {
+      const s = this.persistence.getState();
+      s.activeCheats.zeroHeat = false;
+      this.persistence.save();
+      this.traffic.addHeat(2);
+      this.bus.emit('ui:sync', {});
+      this.cliLog.push('Police-429 Interceptor squad dispatched!');
     } else if (head === 'wireframe') {
       const on = this.actions.toggleWireframe();
       this.cliLog.push(`Matrix wireframe ${on ? 'ENABLED' : 'DISABLED'}.`);

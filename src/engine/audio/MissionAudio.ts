@@ -1,7 +1,29 @@
 /// <reference types="vite/client" />
 
-export type MissionCue = 'mission-start' | 'mission-done' | 'alarm' | 'bypass' | 'projector';
-export type MissionScore = 'reunion' | 'red-alert' | 'after-hours' | 'sky-radio';
+export type MissionCue =
+  | 'mission-start'
+  | 'mission-done'
+  | 'alarm'
+  | 'bypass'
+  | 'projector'
+  | 'vine-boom'
+  | 'car-crash'
+  | 'turbo-whoosh'
+  | 'air-stunt'
+  | 'coin-rupiya'
+  | 'horn-cyber'
+  | 'glitch-twist'
+  | 'police-siren';
+
+export type MissionScore =
+  | 'reunion'
+  | 'red-alert'
+  | 'after-hours'
+  | 'sky-radio'
+  | 'phonk-drift'
+  | 'gta-night-drive'
+  | 'desi-bass-rush'
+  | 'lofi-skyline';
 
 export interface CueOptions {
   /** -1 hard left … +1 hard right. The cue is emitted from that machine, not from the HUD. */
@@ -17,17 +39,19 @@ export class MissionAudio {
   private source: MediaElementAudioSourceNode | null = null;
   private score: MissionScore | null = null;
   private storyScore: MissionScore | null = null;
-  private stationScore: MissionScore | null = null;
+  private stationScore: MissionScore | null = 'lofi-skyline';
   private muted = false;
   private radioOff = false;
   private duckUntil = 0;
 
   constructor() {
     this.music.preload = 'auto';
-    this.music.addEventListener('ended', () => this.playScore(null));
+    this.music.addEventListener('ended', () => {
+      if (this.storyScore === 'after-hours') this.playScore(null);
+    });
     this.effect.preload = 'auto';
-    this.music.volume = 0.29;
-    this.effect.volume = 0.52;
+    this.music.volume = 0.34;
+    this.effect.volume = 0.56;
     document.addEventListener('visibilitychange', () => {
       this.effect.pause();
       this.syncMusic();
@@ -46,9 +70,22 @@ export class MissionAudio {
       panner.pan.value = Math.max(-1, Math.min(1, pan));
     }
     this.effect.src = this.url(cue);
-    this.effect.volume = options.gain ?? (cue === 'alarm' ? 0.32 : 0.52);
-    this.duckUntil = performance.now() + 850;
+    this.effect.currentTime = 0;
+    this.effect.volume = options.gain ?? (cue === 'alarm' ? 0.32 : 0.56);
+    this.duckUntil = performance.now() + 700;
     void this.effect.play().catch(() => {});
+  }
+
+  /** Plays a punchy overlapping SFX without cutting off the main effect channel. */
+  playSfx(cue: MissionCue, volume = 0.58): void {
+    if (this.muted || document.hidden) return;
+    try {
+      const el = new Audio(this.url(cue));
+      el.volume = Math.max(0, Math.min(1, volume));
+      void el.play().catch(() => {});
+    } catch {
+      // ignore autoplay blocks
+    }
   }
 
   /** Holds the score for one beat so the slate's brass stamp has the floor. */
@@ -94,7 +131,10 @@ export class MissionAudio {
   }
 
   private selectScore(score: MissionScore | null): void {
-    if (this.score === score) return;
+    if (this.score === score && this.music.src) {
+      this.syncMusic();
+      return;
+    }
     this.score = score;
     this.music.pause();
     if (score) {
@@ -119,6 +159,10 @@ export class MissionAudio {
   }
 
   resume(): void {
+    if (!this.score && (this.storyScore ?? this.stationScore)) {
+      this.selectScore(this.storyScore ?? this.stationScore);
+      return;
+    }
     this.syncMusic();
   }
 
